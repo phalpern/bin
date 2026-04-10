@@ -1,0 +1,18 @@
+#! /bin/bash
+
+# Run the most recent version of g++ on this machine.
+
+version=14
+nextver=$(($version + 1))
+
+if which -s g++-$nextver; then
+    echo >&2 "g++-$nextver is available; update $0"
+    exec g++-$nextver "$@"
+    exit 2  # exec failed
+elif which -s g++-$version; then
+    exec g++-$version "$@"
+    exit 2  # exec failed
+else
+    echo >&2 "$0: Neither g++-$version nor g++-$nextver is installed"
+    exit 1
+fi
