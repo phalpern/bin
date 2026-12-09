@@ -1,0 +1,65 @@
+#! /bin/bash
+#
+# Set the base of the current branch.  This script is especially useful if the
+# branch was not created using `git mkbranch`.
+#
+# Usage: git-set-branch-base [ -f ] [ --at <base-commit> ] <base-branch>
+#
+#    -f:          Force the change, even if the base tag already exists.
+#    base-commit: Branch, tag, or hash to set base to (default `main`). If not
+#                 present, `base-branch` is used.
+#    base-branch: Branch from which the current branch ostensebly forks. The
+#                 `base-commit` should be on that branch, but is not checked.
+
+usage(){
+    if [ ! -z "$1" ]; then
+        echo >&2 "$1"
+    fi
+    cmd="$(basename $0)"
+    echo >&2 "  Usage: $cmd [ -f ] [ --at <base-commit> ] <base-branch>"
+    exit 2
+}
+
+force=""
+base_commit=""
+base_branch=""
+
+for arg in "$@"; do
+    if [ "$base_commit" = "<next-arg>" ]; then
+        base_commit="$arg"
+        continue
+    fi
+
+    case $arg in
+        -f) force=-f;;
+        --at)
+            if [ ! -z "$base_commit" ]; then
+                usage "Cannot specify more than one base-commit"
+            fi
+            base_commit="<next-arg>"
+            ;;
+        --help) usage;;
+        -*) usage "Invalid option: $arg";;
+        *)  if [ ! -z "$base_branch" ]; then
+                usage "Cannot specify more than one base-branch"
+            fi
+            base_branch=$arg
+            ;;
+    esac
+done
+
+if [ "$base_commit" = "<next-arg>" ]; then
+    usage "Must specify a base-commit after --at"
+elif [ -z "$base_branch" ]; then
+    usage "Must specify a base-branch"
+fi
+
+base_commit=${base_commit:-$base_branch}
+
+br=$(git branch --show-current 2>/dev/null)
+if [ -z "$br" ]; then
+    echo >&2 "No current branch (not a git repo?)"
+    exit 2
+fi
+
+git tag $force -m "Branched from $base_branch" "${br}-base" "$base_commit"
